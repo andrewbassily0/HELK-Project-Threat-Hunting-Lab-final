@@ -1,0 +1,395 @@
+####################### Packetbeat Configuration Example #####################
+
+# This file is an example configuration file highlighting only the most common
+# options. The packetbeat.reference.yml file from the same directory contains all the
+# supported options with more comments. You can use it as a reference.
+#
+# You can find the full configuration reference here:
+# https://www.elastic.co/guide/en/beats/packetbeat/index.html
+
+#============================== Network Device ==============================
+
+# Select the network interface to capture the traffic from. On Linux, you can
+# use the "any" keyword to capture traffic from all interfaces.
+packetbeat.interfaces.device: any
+
+# The maximum capture packet size. If you want to capture very large frames, you can
+# increase this value. The default is 65535 bytes.
+#packetbeat.interfaces.snaplen: 1514
+
+# The maximum number of packets to read from the kernel in one system call.
+# The default is 1000.
+#packetbeat.interfaces.buffer_size_mb: 30
+
+# Packetbeat supports three sniffer types:
+# * pcap, which uses the libpcap library and works on most platforms, but it's
+#   not the fastest option.
+# * af_packet, which uses memory-mapped sniffing. This option is faster than
+#   libpcap and doesn't require a kernel module, but it's Linux-specific.
+# * pf_ring, which makes use of an ntop.org kernel module called PF_RING. This
+#   option has the best performance, but it requires you to install the
+#   PF_RING kernel module and its dependencies.
+# The default sniffer type is "pcap".
+# See https://www.elastic.co/guide/en/beats/packetbeat/current/configuration-interfaces.html
+# for more details about sniffer types.
+packetbeat.interfaces.type: af_packet
+
+# Enable automatic promiscuous mode detection. Packetbeat will detect if it's
+# running on a network tap or on a SPAN port and will automatically
+# enable promiscuous mode when needed.
+#packetbeat.interfaces.auto_promisc_mode: true
+
+# Configure the maximum size of the shared memory buffer used between
+# the kernel and userspace. This setting is only effective on Linux.
+#packetbeat.interfaces.buffer_size_mb: 100
+
+# If you use Packetbeat on a mirror port, you should enable this flag. For
+# more information, see the `With vlans` section from here:
+# https://www.elastic.co/guide/en/beats/packetbeat/current/configuration-interfaces.html
+#packetbeat.interfaces.with_vlans: true
+
+# Use this setting to override the automatic detection of the link layer type.
+# This setting is only used by the pcap sniffer type.
+# The default is to auto-detect the link layer type.
+# See https://www.elastic.co/guide/en/beats/packetbeat/current/configuration-interfaces.html
+# for more details.
+#packetbeat.interfaces.bpf_filter:
+
+#================================== Flows ===================================
+
+# Set `enabled: false` or comment out all options to disable flows reporting.
+packetbeat.flows:
+  # Set network flow timeout. Flow is killed if no packet is received before being
+  # timed out.
+  timeout: 30s
+
+  # Configure reporting period. If set to -1, only killed flows will be reported
+  period: 10s
+
+#========================== Transaction protocols ===========================
+
+packetbeat.protocols:
+
+# Configure which protocols to monitor and on which ports are they
+# running. You can disable a given protocol by commenting out its
+# configuration.
+- type: icmp
+  # Enable ICMPv4 and ICMPv6 monitoring. The default is true.
+  enabled: true
+
+- type: amqp
+  # Configure the ports where to listen for AMQP traffic. You can disable
+  # the AMQP protocol by commenting out the list of ports.
+  ports: [5672]
+
+- type: cassandra
+  # Configure the ports where to listen for Cassandra traffic. You can disable
+  # the Cassandra protocol by commenting out the list of ports.
+  ports: [9042]
+
+- type: dhcpv4
+  # Configure the DHCP for IPv4 ports.
+  ports: [67, 68]
+
+- type: dns
+  # Configure the ports where to listen for DNS traffic. You can disable
+  # the DNS protocol by commenting out the list of ports.
+  ports: [53]
+
+  # include_authorities controls whether or not to include the authorities section
+  # in the response message of a DNS packet. The default is false.
+  include_authorities: true
+
+  # include_additionals controls whether or not to include the additionals section
+  # in the response message of a DNS packet. The default is false.
+  include_additionals: true
+
+  # send_request and send_response control whether or not to include the original
+  # request and the response in the response event.
+  send_request: true
+  send_response: true
+
+- type: http
+  # Configure the ports where to listen for HTTP traffic. You can disable
+  # the HTTP protocol by commenting out the list of ports.
+  ports: [80, 8080, 8000, 5000, 8002]
+
+  # Uncomment the following to hide certain parameters in URL or forms attached
+  # to HTTP requests. The names of the parameters are case insensitive.
+  # The value of the parameters will be replaced with the 'xxxxx' string.
+  # This is generally useful for avoiding storing user passwords or other
+  # sensitive information.
+  # Only query parameters and top level form parameters are replaced.
+  hide_keywords: ["pass", "password", "passwd"]
+
+  # A list of header names to capture and send to Elasticsearch. These headers
+  # are placed under the `http.request.headers` and `http.response.headers` keys.
+  # Each header is captured as a keyword field. Headers with the same header name
+  # are combined together in a list. Duplicate headers are reduced to a single entry.
+  # By default, no headers are captured.
+  send_headers: ["User-Agent", "Cookie", "Set-Cookie"]
+
+  # Instead of sending a list with all headers, you can send a dictionary where
+  # the keys are the header names. In case of multiple headers with the same header
+  # name, the first one will be used.
+  send_all_headers: false
+
+  # The list of content types for which Packetbeat includes the full HTTP payload
+  # in the response fields.
+  # include_body_for: ["text/html", "application/json"]
+
+  # If the Cookie or Set-Cookie headers are sent, this option controls if they
+  # are split in individual values
+  split_cookie: true
+
+  # Field to use to extract the real IP from proxied requests. Often
+  # 'X-Forwarded-For', but can be any other field.
+  # real_ip_header: "X-Forwarded-For"
+
+- type: memcache
+  # Configure the ports where to listen for memcache traffic. You can disable
+  # the Memcache protocol by commenting out the list of ports.
+  ports: [11211]
+
+- type: mysql
+  # Configure the ports where to listen for MySQL traffic. You can disable
+  # the MySQL protocol by commenting out the list of ports.
+  ports: [3306, 3307]
+
+- type: pgsql
+  # Configure the ports where to listen for Pgsql traffic. You can disable
+  # the Pgsql protocol by commenting out the list of ports.
+  ports: [5432]
+
+- type: redis
+  # Configure the ports where to listen for Redis traffic. You can disable
+  # the Redis protocol by commenting out the list of ports.
+  ports: [6379]
+
+- type: thrift
+  # Configure the ports where to listen for Thrift-RPC traffic. You can disable
+  # the Thrift-RPC protocol by commenting out the list of ports.
+  ports: [9090]
+
+- type: mongodb
+  # Configure the ports where to listen for MongoDB traffic. You can disable
+  # the MongoDB protocol by commenting out the list of ports.
+  ports: [27017]
+
+- type: nfs
+  # Configure the ports where to listen for NFS traffic. You can disable
+  # the NFS protocol by commenting out the list of ports.
+  ports: [2049]
+
+- type: tls
+  # Configure the ports where to listen for TLS traffic. You can disable
+  # the TLS protocol by commenting out the list of ports.
+  ports:
+    - 443   # HTTPS
+    - 993   # IMAPS
+    - 995   # POP3S
+    - 5223  # XMPP over SSL
+    - 8443
+    - 8883  # Secure MQTT
+    - 9243  # Elasticsearch HTTPS
+
+  # List of hash algorithms to use when calculating the certificate fingerprint.
+  # Valid values are `sha1`, `sha256` and `md5`.
+  fingerprints: [sha1, sha256]
+
+  # If enabled, the client and server certificate and certificate chain will
+  # be included in the response fields.
+  send_certificates: false
+
+  # Include the TLS handshake details. Default is true.
+  include_detailed_fields: true
+
+#==================== Elasticsearch template setting ==========================
+
+setup.template.settings:
+  index.number_of_shards: 1
+  #index.codec: best_compression
+  #_source.enabled: false
+
+#================================ General =====================================
+
+# The name of the shipper that publishes the network data. It can be used to group
+# all the transactions sent by a single shipper in the web interface.
+name: "packetbeat-${HOSTNAME}"
+
+# The tags of the shipper are included in their own field with each
+# transaction published.
+tags: ["packetbeat", "network", "traffic"]
+
+# Optional fields that you can specify to add additional information to the
+# output.
+fields:
+  logstash_codec: json
+  env: production
+  role: network_monitor
+
+# If this option is set to true, the custom fields are stored as top-level
+# fields in the output document instead of being grouped under a fields
+# sub-dictionary. Default is false.
+fields_under_root: false
+
+#============================== Dashboards =====================================
+# These settings control loading the sample dashboards to the Kibana index. Loading
+# the dashboards is disabled by default and can be enabled either by setting the
+# options here or by using the `setup` command.
+setup.dashboards.enabled: false
+
+#============================== Kibana =====================================
+
+# Starting with Beats version 6.0.0, the dashboards are loaded via the Kibana API.
+# This requires a Kibana endpoint configuration.
+setup.kibana:
+  host: "192.168.1.10:5601"
+
+#============================= Elastic Cloud ==================================
+
+# These settings simplify using Packetbeat with the Elastic Cloud (https://cloud.elastic.co/).
+
+# The cloud.id setting overwrites the `output.elasticsearch.hosts` and
+# `setup.kibana.host` options.
+# You can find the `cloud.id` in the Elastic Cloud web UI.
+#cloud.id:
+
+# The cloud.auth setting overwrites the `output.elasticsearch.username` and
+# `output.elasticsearch.password` settings. The format is `<user>:<pass>`.
+#cloud.auth:
+
+#================================ Outputs =====================================
+
+# Configure what output to use when sending the data collected by the beat.
+
+#-------------------------- Elasticsearch output ------------------------------
+#output.elasticsearch:
+  # Array of hosts to connect to.
+  #hosts: ["localhost:9200"]
+
+  # Protocol - either `http` (default) or `https`.
+  #protocol: "https"
+
+  # Authentication credentials - either API key or username/password.
+  #api_key: "id:api_key"
+  #username: "elastic"
+  #password: "changeme"
+
+#----------------------------- Logstash output --------------------------------
+output.logstash:
+  # The Logstash hosts
+  hosts: ["192.168.1.10:5044"]
+
+  # Optional SSL. By default is off.
+  # List of root certificates for HTTPS server verifications
+  #ssl.certificate_authorities: ["/etc/pki/root/ca.pem"]
+
+  # Certificate for SSL client authentication
+  #ssl.certificate: "/etc/pki/client/cert.pem"
+
+  # Client Certificate Key
+  #ssl.key: "/etc/pki/client/cert.key"
+
+  # Load balance the events between the Logstash hosts
+  loadbalance: true
+
+  # Number of events per bulk
+  bulk_max_size: 2048
+
+#================================ Processors =====================================
+
+# Configure processors to enhance or manipulate events generated by the beat.
+
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+
+  - add_cloud_metadata: ~
+
+  - add_docker_metadata: ~
+
+  - add_kubernetes_metadata: ~
+
+  # Add network metadata
+  - add_fields:
+      target: ''
+      fields:
+        agent.type: packetbeat
+        network.direction: unknown
+
+  # Drop unnecessary fields
+  - drop_fields:
+      fields: ["log", "input", "ecs", "host.architecture"]
+
+#================================ Logging =====================================
+
+# Sets log level. The default log level is info.
+# Available log levels are: error, warning, info, debug
+logging.level: info
+
+# At debug level, you can selectively enable logging only for some components.
+# To enable all selectors use ["*"]. Examples of other selectors are "beat",
+# "publish", "service".
+#logging.selectors: ["*"]
+
+# Enable logging to file
+logging.to_files: true
+
+# Configure file output
+logging.files:
+  # Path to the directory where to save the log files.
+  path: /var/log/packetbeat
+
+  # Name of the log file.
+  name: packetbeat
+
+  # Number of log files to keep.
+  keepfiles: 7
+
+  # Permissions for log files.
+  permissions: 0644
+
+#============================== X-Pack Monitoring ===============================
+# packetbeat can export internal metrics to a central Elasticsearch monitoring
+# cluster.  This requires xpack monitoring to be enabled in Elasticsearch.  The
+# reporting is disabled by default.
+
+# Set to true to enable the monitoring reporter.
+monitoring.enabled: true
+
+# Sets the UUID of the Elasticsearch cluster under which monitoring data for this
+# Packetbeat instance will appear in the Stack Monitoring UI. If output.elasticsearch
+# is enabled, the UUID is derived from the Elasticsearch cluster referenced by output.elasticsearch.
+#monitoring.cluster_uuid:
+
+# Uncomment to send the metrics to Elasticsearch. Most settings from the
+# Elasticsearch output are accepted here as well.
+# Note that the settings should point to your Elasticsearch *monitoring* cluster.
+# Any setting that is not set is automatically inherited from the Elasticsearch
+# output configuration, so if you have the Elasticsearch output configured such
+# that it is pointing to your Elasticsearch monitoring cluster, you can simply
+# uncomment the following line.
+monitoring.elasticsearch:
+  hosts: ["http://192.168.1.10:9200"]
+
+#================================= Migration ==================================
+
+# This allows to enable 6.7 migration aliases
+#migration.6_to_7.enabled: true
+
+#================================ HTTP Endpoint ==============================
+
+# Each beat can expose internal metrics through a HTTP endpoint. For security
+# reasons the endpoint is disabled by default. This feature is currently experimental.
+# Stats can be access through http://localhost:5067/stats . For pretty JSON add
+# ?pretty to the URL.
+
+# Defines if the HTTP endpoint is enabled.
+http.enabled: true
+
+# The HTTP endpoint will bind to this hostname, IP address, interface or unix socket.
+http.host: localhost
+
+# Port on which the HTTP endpoint will bind. Default is 5067.
+http.port: 5067 

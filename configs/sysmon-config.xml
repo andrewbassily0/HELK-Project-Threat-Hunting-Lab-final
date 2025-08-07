@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Sysmon schemaversion="4.82">
+  <!-- Capture all hashes -->
+  <HashAlgorithms>*</HashAlgorithms>
+  <CheckRevocation/>
+  
+  <EventFiltering>
+    
+    <!-- Event ID 1: Process Creation -->
+    <ProcessCreate onmatch="exclude">
+      <!-- Exclude system processes to reduce noise -->
+      <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+      <Image condition="is">C:\Windows\System32\audiodg.exe</Image>
+      <Image condition="is">C:\Windows\System32\dwm.exe</Image>
+      <Image condition="is">C:\Windows\System32\winlogon.exe</Image>
+      <Image condition="is">C:\Windows\System32\csrss.exe</Image>
+      <Image condition="is">C:\Windows\System32\wininit.exe</Image>
+      <Image condition="is">C:\Windows\System32\services.exe</Image>
+      <Image condition="is">C:\Windows\System32\lsass.exe</Image>
+      <Image condition="is">C:\Windows\System32\smss.exe</Image>
+    </ProcessCreate>
+
+    <!-- Event ID 2: File Creation Time Changed -->
+    <FileCreateTime onmatch="include">
+      <TargetFilename condition="end with">.exe</TargetFilename>
+      <TargetFilename condition="end with">.dll</TargetFilename>
+      <TargetFilename condition="end with">.sys</TargetFilename>
+      <TargetFilename condition="end with">.scr</TargetFilename>
+      <TargetFilename condition="end with">.bat</TargetFilename>
+      <TargetFilename condition="end with">.cmd</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+      <TargetFilename condition="end with">.vbs</TargetFilename>
+      <TargetFilename condition="end with">.jar</TargetFilename>
+    </FileCreateTime>
+
+    <!-- Event ID 3: Network Connection -->
+    <NetworkConnect onmatch="exclude">
+      <!-- Exclude local network noise -->
+      <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+      <SourcePort condition="is">137</SourcePort>
+      <SourcePort condition="is">138</SourcePort>
+      <SourcePort condition="is">139</SourcePort>
+      <SourcePort condition="is">445</SourcePort>
+      <DestinationPort condition="is">137</DestinationPort>
+      <DestinationPort condition="is">138</DestinationPort>
+      <DestinationPort condition="is">139</DestinationPort>
+      <DestinationPort condition="is">445</DestinationPort>
+    </NetworkConnect>
+
+    <!-- Event ID 4: Sysmon Service State Change -->
+    <SysmonStatus onmatch="include" />
+
+    <!-- Event ID 5: Process Termination -->
+    <ProcessTerminate onmatch="exclude">
+      <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+      <Image condition="is">C:\Windows\System32\audiodg.exe</Image>
+      <Image condition="is">C:\Windows\System32\dwm.exe</Image>
+    </ProcessTerminate>
+
+    <!-- Event ID 6: Driver Loaded -->
+    <DriverLoad onmatch="exclude">
+      <Signed condition="is">true</Signed>
+      <Signature condition="contains">Microsoft</Signature>
+    </DriverLoad>
+
+    <!-- Event ID 7: Image/DLL Load -->
+    <ImageLoad onmatch="include">
+      <ImageLoaded condition="end with">.dll</ImageLoaded>
+      <ImageLoaded condition="contains">temp</ImageLoaded>
+      <ImageLoaded condition="contains">suspicious</ImageLoaded>
+      <ImageLoaded condition="contains">malware</ImageLoaded>
+    </ImageLoad>
+
+    <!-- Event ID 8: CreateRemoteThread -->
+    <CreateRemoteThread onmatch="include" />
+
+    <!-- Event ID 9: RawAccessRead -->
+    <RawAccessRead onmatch="include">
+      <Device condition="end with">PhysicalDrive0</Device>
+      <Device condition="end with">PhysicalDrive1</Device>
+    </RawAccessRead>
+
+    <!-- Event ID 10: Process Access -->
+    <ProcessAccess onmatch="exclude">
+      <SourceImage condition="is">C:\Windows\System32\svchost.exe</SourceImage>
+      <SourceImage condition="is">C:\Windows\System32\audiodg.exe</SourceImage>
+      <TargetImage condition="is">C:\Windows\System32\winlogon.exe</TargetImage>
+      <TargetImage condition="is">C:\Windows\System32\csrss.exe</TargetImage>
+    </ProcessAccess>
+
+    <!-- Event ID 11: File Create -->
+    <FileCreate onmatch="include">
+      <TargetFilename condition="end with">.exe</TargetFilename>
+      <TargetFilename condition="end with">.dll</TargetFilename>
+      <TargetFilename condition="end with">.bat</TargetFilename>
+      <TargetFilename condition="end with">.cmd</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+      <TargetFilename condition="end with">.vbs</TargetFilename>
+      <TargetFilename condition="end with">.scr</TargetFilename>
+      <TargetFilename condition="end with">.jar</TargetFilename>
+      <TargetFilename condition="contains">temp</TargetFilename>
+      <TargetFilename condition="contains">downloads</TargetFilename>
+      <TargetFilename condition="contains">users</TargetFilename>
+    </FileCreate>
+
+    <!-- Event ID 12: Registry Object Added or Deleted -->
+    <RegistryEvent onmatch="include">
+      <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunServices</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunServicesOnce</TargetObject>
+      <TargetObject condition="contains">Microsoft\Windows\CurrentVersion\Policies</TargetObject>
+      <TargetObject condition="contains">Classes\exefile\shell\open\command</TargetObject>
+      <TargetObject condition="contains">Classes\batfile\shell\open\command</TargetObject>
+      <TargetObject condition="contains">Classes\cmdfile\shell\open\command</TargetObject>
+      <TargetObject condition="contains">Classes\piffile\shell\open\command</TargetObject>
+    </RegistryEvent>
+
+    <!-- Event ID 13: Registry Value Set -->
+    <RegistryEvent onmatch="include">
+      <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunServices</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunServicesOnce</TargetObject>
+      <TargetObject condition="contains">Microsoft\Windows\CurrentVersion\Policies</TargetObject>
+    </RegistryEvent>
+
+    <!-- Event ID 14: Registry Object Renamed -->
+    <RegistryEvent onmatch="include">
+      <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+      <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+    </RegistryEvent>
+
+    <!-- Event ID 15: FileCreateStreamHash -->
+    <FileCreateStreamHash onmatch="include">
+      <TargetFilename condition="end with">.exe</TargetFilename>
+      <TargetFilename condition="end with">.dll</TargetFilename>
+      <TargetFilename condition="end with">.bat</TargetFilename>
+      <TargetFilename condition="end with">.cmd</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+      <TargetFilename condition="end with">.vbs</TargetFilename>
+      <TargetFilename condition="end with">.scr</TargetFilename>
+      <TargetFilename condition="end with">.jar</TargetFilename>
+    </FileCreateStreamHash>
+
+    <!-- Event ID 17: Pipe Created -->
+    <PipeEvent onmatch="include">
+      <PipeName condition="contains">suspicious</PipeName>
+      <PipeName condition="contains">malware</PipeName>
+      <PipeName condition="contains">beacon</PipeName>
+    </PipeEvent>
+
+    <!-- Event ID 18: Pipe Connected -->
+    <PipeEvent onmatch="include">
+      <PipeName condition="contains">suspicious</PipeName>
+      <PipeName condition="contains">malware</PipeName>
+      <PipeName condition="contains">beacon</PipeName>
+    </PipeEvent>
+
+    <!-- Event ID 19: WMI EventFilter Activity -->
+    <WmiEvent onmatch="include" />
+
+    <!-- Event ID 20: WMI EventConsumer Activity -->
+    <WmiEvent onmatch="include" />
+
+    <!-- Event ID 21: WMI EventConsumerToFilter Activity -->
+    <WmiEvent onmatch="include" />
+
+    <!-- Event ID 22: DNS Query -->
+    <DnsQuery onmatch="exclude">
+      <QueryName condition="end with">microsoft.com</QueryName>
+      <QueryName condition="end with">windows.com</QueryName>
+      <QueryName condition="end with">windowsupdate.com</QueryName>
+      <QueryName condition="end with">live.com</QueryName>
+      <QueryName condition="end with">msn.com</QueryName>
+      <QueryName condition="end with">hotmail.com</QueryName>
+      <QueryName condition="end with">outlook.com</QueryName>
+      <QueryName condition="end with">office.com</QueryName>
+      <QueryName condition="end with">skype.com</QueryName>
+    </DnsQuery>
+
+    <!-- Event ID 23: File Delete -->
+    <FileDelete onmatch="include">
+      <TargetFilename condition="end with">.exe</TargetFilename>
+      <TargetFilename condition="end with">.dll</TargetFilename>
+      <TargetFilename condition="end with">.bat</TargetFilename>
+      <TargetFilename condition="end with">.cmd</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+      <TargetFilename condition="end with">.vbs</TargetFilename>
+      <TargetFilename condition="end with">.scr</TargetFilename>
+      <TargetFilename condition="end with">.jar</TargetFilename>
+    </FileDelete>
+
+    <!-- Event ID 24: Clipboard change -->
+    <ClipboardChange onmatch="include" />
+
+    <!-- Event ID 25: Process image change -->
+    <ProcessTampering onmatch="include" />
+
+    <!-- Event ID 26: File Delete archived -->
+    <FileDeleteDetected onmatch="include">
+      <TargetFilename condition="end with">.exe</TargetFilename>
+      <TargetFilename condition="end with">.dll</TargetFilename>
+      <TargetFilename condition="end with">.bat</TargetFilename>
+      <TargetFilename condition="end with">.cmd</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+    </FileDeleteDetected>
+
+  </EventFiltering>
+</Sysmon> 
